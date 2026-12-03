@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   X,
@@ -15,7 +15,7 @@ import {
   Calendar
 } from 'lucide-react';
 import { AppData } from '../types';
-import { exportDataToCSV, normalizeAppData, NISSAN_MARCH_BACKUP } from '../utils/calculations';
+import { exportDataToCSV, normalizeAppData, mergeAppData, NISSAN_MARCH_BACKUP } from '../utils/calculations';
 
 interface CloudSyncModalProps {
   isOpen: boolean;
@@ -35,6 +35,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
   const [copied, setCopied] = useState(false);
   const [jsonInputText, setJsonInputText] = useState('');
   const [showPasteArea, setShowPasteArea] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   if (!isOpen) return null;
 
@@ -57,22 +58,29 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
   const backupInfo = getLastBackupInfo();
   const needsBackup = backupInfo.days >= 7;
 
+  const triggerDownload = (blob: Blob, filename: string) => {
+    const url = URL.createObjectURL(blob);
+    const dl = document.createElement('a');
+    dl.href = url;
+    dl.download = filename;
+    document.body.appendChild(dl);
+    dl.click();
+    dl.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
   const handleDownloadWeeklyBackup = () => {
     // 1. Download JSON
-    const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(jsonString);
-    const dl1 = document.createElement('a');
-    dl1.setAttribute('href', dataStr);
-    dl1.setAttribute('download', `gasapp_respaldo_${appData.carName.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.json`);
-    dl1.click();
+    const jsonBlob = new Blob([jsonString], { type: 'application/json;charset=utf-8;' });
+    triggerDownload(
+      jsonBlob,
+      `gasapp_respaldo_${appData.carName.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.json`
+    );
 
     // 2. Download CSV
     const csvContent = exportDataToCSV(appData.fuels, appData.carName);
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const dl2 = document.createElement('a');
-    dl2.setAttribute('href', url);
-    dl2.setAttribute('download', `gasapp_registros_${new Date().toISOString().split('T')[0]}.csv`);
-    dl2.click();
+    const csvBlob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    triggerDownload(csvBlob, `gasapp_registros_${new Date().toISOString().split('T')[0]}.csv`);
 
     // 3. Save timestamp
     try {
@@ -83,11 +91,11 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
   };
 
   const handleDownloadJSON = () => {
-    const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(jsonString);
-    const dl = document.createElement('a');
-    dl.setAttribute('href', dataStr);
-    dl.setAttribute('download', `gasapp_respaldo_${appData.carName.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.json`);
-    dl.click();
+    const jsonBlob = new Blob([jsonString], { type: 'application/json;charset=utf-8;' });
+    triggerDownload(
+      jsonBlob,
+      `gasapp_respaldo_${appData.carName.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.json`
+    );
     try {
       localStorage.setItem('gasapp_last_backup_date', new Date().toISOString());
     } catch {}
@@ -97,11 +105,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
   const handleDownloadCSV = () => {
     const csvContent = exportDataToCSV(appData.fuels, appData.carName);
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const dl = document.createElement('a');
-    dl.setAttribute('href', url);
-    dl.setAttribute('download', `gasapp_registros_${new Date().toISOString().split('T')[0]}.csv`);
-    dl.click();
+    triggerDownload(blob, `gasapp_registros_${new Date().toISOString().split('T')[0]}.csv`);
     try {
       localStorage.setItem('gasapp_last_backup_date', new Date().toISOString());
     } catch {}
@@ -117,12 +121,17 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
 
     const reader = new FileReader();
     reader.onload = (event) => {
       try {
-        const parsed = JSON.parse(event.target?.result as string);
+        const rawText = String(event.target?.result || '').replace(/^\uFEFF/, '').trim();
+        if (!rawText) {
+          throw new Error('El archivo seleccionado está vacío.');
+        }
+        const parsed = JSON.parse(rawText);
         const normalized = normalizeAppData(parsed);
         onImportData(normalized);
         onNotify('success', `¡Datos restaurados con éxito (${normalized.fuels.length} cargas, ${normalized.services.length} servicios)!`, 'Sincronizado');
@@ -130,6 +139,9 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
       } catch (err: any) {
         onNotify('danger', err.message || 'No se pudo leer el archivo JSON seleccionado.', 'Error de archivo');
       }
+    };
+    reader.onerror = () => {
+      onNotify('danger', 'No se pudo abrir el archivo seleccionado.', 'Error de archivo');
     };
     reader.readAsText(file);
   };
@@ -153,8 +165,13 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
   };
 
   const handleRestoreNissanMarch = () => {
-    onImportData(NISSAN_MARCH_BACKUP);
-    onNotify('success', `¡Respaldo de ${NISSAN_MARCH_BACKUP.carName} cargado con éxito (20 cargas, 1 servicio)!`, 'Datos Cargados');
+    const merged = mergeAppData(appData, NISSAN_MARCH_BACKUP);
+    onImportData(merged);
+    onNotify(
+      'success',
+      `¡Respaldo actualizado conservando tus datos recientes (${merged.fuels.length} cargas, ${merged.services.length} servicios)!`,
+      'Datos Sincronizados'
+    );
     onClose();
   };
 
@@ -251,16 +268,22 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                   <Download className="w-3.5 h-3.5" />
                   <span>Descargar JSON</span>
                 </button>
-                <label className="flex-1 py-2 px-2.5 rounded-lg bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-100 font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer text-xs">
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="flex-1 py-2 px-2.5 rounded-lg bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-100 font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer text-xs"
+                >
                   <Upload className="w-3.5 h-3.5" />
                   <span>Cargar JSON</span>
-                  <input
-                    type="file"
-                    accept=".json"
-                    onChange={handleFileUpload}
-                    className="hidden"
-                  />
-                </label>
+                </button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  onChange={handleFileUpload}
+                  className="sr-only"
+                  tabIndex={-1}
+                  aria-hidden="true"
+                />
               </div>
 
               {/* PEGAR JSON DIRECTAMENTE */}
@@ -329,10 +352,10 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                 </div>
                 <div>
                   <div className="font-bold text-amber-900 dark:text-amber-200 text-xs">
-                    Datos de Ejemplo (Nissan March)
+                    Respaldo Nissan March
                   </div>
                   <div className="text-[10px] text-amber-700 dark:text-amber-400">
-                    20 cargas + 1 servicio de prueba
+                    {NISSAN_MARCH_BACKUP.fuels.length} cargas + {NISSAN_MARCH_BACKUP.services.length} servicios (conserva recientes)
                   </div>
                 </div>
               </div>

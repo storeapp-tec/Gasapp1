@@ -189,23 +189,113 @@ export const NISSAN_MARCH_BACKUP: AppData = {
     { date: '2026-07-30', odometer: 181709, liters: 38, pricePerLiter: 23.99, totalCost: 911.62, id: 'f_1785475586171' },
     { date: '2026-08-02', odometer: 181922, liters: 25, pricePerLiter: 22.99, totalCost: 574.75, id: 'f_1785692359734' },
     { date: '2026-08-03', odometer: 182408, liters: 20, pricePerLiter: 23.69, totalCost: 473.80, id: 'f_1785946697523' },
+    { date: '2026-08-07', odometer: 182629, liters: 35, pricePerLiter: 23.45, totalCost: 820.75, id: 'fuel_1786342100111_a1b2' },
+    { date: '2026-08-13', odometer: 183003, liters: 38, pricePerLiter: 23.79, totalCost: 904.02, id: 'fuel_1786860500222_c3d4' },
+    { date: '2026-08-19', odometer: 183412, liters: 30, pricePerLiter: 23.35, totalCost: 700.50, id: 'fuel_1787378900333_e5f6' },
+    { date: '2026-08-25', odometer: 183730, liters: 38, pricePerLiter: 23.62, totalCost: 897.56, id: 'fuel_1787897300444_g7h8' },
+    { date: '2026-08-31', odometer: 184136, liters: 25, pricePerLiter: 23.19, totalCost: 579.75, id: 'fuel_1788415700555_i9j0' },
+    { date: '2026-09-05', odometer: 184407, liters: 38, pricePerLiter: 23.89, totalCost: 907.82, id: 'fuel_1788847700666_k1l2' },
+    { date: '2026-09-11', odometer: 184821, liters: 34, pricePerLiter: 23.54, totalCost: 800.36, id: 'fuel_1789366100777_m3n4' },
+    { date: '2026-09-17', odometer: 185184, liters: 38, pricePerLiter: 23.41, totalCost: 889.58, id: 'fuel_1789884500888_o5p6' },
+    { date: '2026-09-23', odometer: 185591, liters: 28, pricePerLiter: 23.72, totalCost: 664.16, id: 'fuel_1790402900999_q7r8' },
+    { date: '2026-09-28', odometer: 185887, liters: 36, pricePerLiter: 23.28, totalCost: 838.08, id: 'fuel_1790834901010_s9t0' },
+    { date: '2026-10-05', odometer: 186272, liters: 27, pricePerLiter: 23.58, totalCost: 636.66, id: 'fuel_1791439701121_u1v2' },
+    { date: '2026-10-11', odometer: 186558, liters: 25, pricePerLiter: 23.66, totalCost: 591.50, id: 'fuel_1791776015599_j7uw' },
+    { date: '2026-10-16', odometer: 186727, liters: 15, pricePerLiter: 23.67, totalCost: 355.05, id: 'fuel_1792193788092_hqkw' },
+    { date: '2026-10-21', odometer: 186988, liters: 20, pricePerLiter: 23.39, totalCost: 467.80, id: 'fuel_1792637309021_85ic' },
+    { date: '2026-10-24', odometer: 187062, liters: 15, pricePerLiter: 23.67, totalCost: 355.05, id: 'fuel_1792870621951_z3sa' },
+    { date: '2026-10-28', odometer: 187309, liters: 20, pricePerLiter: 23.99, totalCost: 479.80, id: 'fuel_1793231260356_ljjd' },
+    { date: '2026-10-31', odometer: 187549, liters: 20, pricePerLiter: 23.66, totalCost: 473.20, id: 'fuel_1793500758676_gh5y' },
+    { date: '2026-11-03', odometer: 187684, liters: 20, pricePerLiter: 23.67, totalCost: 473.40, id: 'fuel_1793750355797_z32q' },
+    { date: '2026-11-06', odometer: 187901, liters: 30, pricePerLiter: 23.99, totalCost: 719.70, id: 'fuel_1794012545594_rech' },
+    { date: '2026-11-13', odometer: 188017, liters: 25, pricePerLiter: 23.66, totalCost: 591.50, id: 'fuel_1794618169894_y1by' },
+    { date: '2026-11-16', odometer: 188442, liters: 25, pricePerLiter: 23.25, totalCost: 581.25, id: 'fuel_1794872783247_rlx8' },
+    { date: '2026-11-20', odometer: 188672, liters: 30, pricePerLiter: 23.67, totalCost: 710.10, id: 'fuel_1795231109377_yhon' },
+    { date: '2026-11-26', odometer: 188955, liters: 38, pricePerLiter: 23.25, totalCost: 883.50, id: 'fuel_1795737522359_n6hc' },
   ],
   services: [
-    { id: 's_1784934918792', type: 'Cambio de aceite', serviceOdometer: 181510, date: '2026-05-11' },
+    {
+      id: 's_1784934918792',
+      type: 'Cambio de aceite',
+      serviceOdometer: 181510,
+      date: '2026-05-11',
+      cost: 5720,
+      completed: true,
+      completedDate: '2026-10-20',
+      completedOdometer: 186882,
+    },
+    {
+      id: 'srv_1793231480499_imv6',
+      type: 'Cambio de aceite',
+      serviceOdometer: 191882,
+      date: '2026-10-28',
+      completed: false,
+    },
+    {
+      id: 'srv_1793231515775_2oue',
+      type: 'Afinación de motor',
+      serviceOdometer: 201882,
+      date: '2026-10-28',
+      completed: false,
+    },
   ],
 };
+
+export function mergeAppData(current: AppData, incoming: AppData): AppData {
+  const mergedFuels = [...current.fuels];
+  const seenIds = new Set(current.fuels.map((f) => f.id));
+  const seenKeys = new Set(current.fuels.map((f) => `${f.date}|${f.odometer}`));
+
+  for (const f of incoming.fuels) {
+    const key = `${f.date}|${f.odometer}`;
+    if (!seenIds.has(f.id) && !seenKeys.has(key)) {
+      mergedFuels.push(f);
+      seenIds.add(f.id);
+      seenKeys.add(key);
+    }
+  }
+
+  mergedFuels.sort(
+    (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime() || a.odometer - b.odometer
+  );
+
+  const serviceMap = new Map(current.services.map((s) => [s.id, s]));
+  for (const s of incoming.services) {
+    const existing = serviceMap.get(s.id);
+    if (!existing) {
+      serviceMap.set(s.id, s);
+    } else if (!existing.completed && s.completed) {
+      serviceMap.set(s.id, { ...existing, ...s });
+    }
+  }
+
+  return {
+    carName: current.carName || incoming.carName,
+    manualOdometer: current.manualOdometer !== null ? current.manualOdometer : incoming.manualOdometer,
+    tankCapacityThreshold: current.tankCapacityThreshold || incoming.tankCapacityThreshold,
+    fuels: mergedFuels,
+    services: Array.from(serviceMap.values()),
+  };
+}
 
 export function normalizeAppData(parsed: any): AppData {
   if (!parsed || typeof parsed !== 'object') {
     throw new Error('El formato del JSON no es válido.');
   }
 
+  const rawFuels = Array.isArray(parsed) ? parsed : parsed.fuels;
+  const rawServices = Array.isArray(parsed) ? [] : parsed.services;
+
+  if (!Array.isArray(rawFuels) && !Array.isArray(rawServices)) {
+    throw new Error('El archivo seleccionado no contiene registros válidos de GasApp.');
+  }
+
   const carName = typeof parsed.carName === 'string' && parsed.carName.trim() ? parsed.carName : 'Nissan March';
   const manualOdometer = typeof parsed.manualOdometer === 'number' ? parsed.manualOdometer : null;
   const tankCapacityThreshold = typeof parsed.tankCapacityThreshold === 'number' ? parsed.tankCapacityThreshold : 38;
 
-  const fuels = Array.isArray(parsed.fuels)
-    ? parsed.fuels.map((f: any, idx: number) => {
+  const fuels = Array.isArray(rawFuels)
+    ? rawFuels.map((f: any, idx: number) => {
         const liters = Number(f.liters || 0);
         const pricePerLiter = Number(f.pricePerLiter || 0);
         const totalCost = Number(f.totalCost || (liters * pricePerLiter));

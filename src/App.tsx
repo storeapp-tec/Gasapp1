@@ -5,6 +5,7 @@ import {
   calculateContinuousConsumption,
   exportDataToCSV,
   normalizeAppData,
+  mergeAppData,
   getTodayDateString,
   NISSAN_MARCH_BACKUP,
 } from './utils/calculations';
@@ -49,6 +50,8 @@ const FONT_FAMILY_KEY = 'gas_app_font_family';
 
 const INITIAL_DATA: AppData = NISSAN_MARCH_BACKUP;
 
+const BACKUP_SYNC_FLAG = 'gasapp_backup_merged_20261202_sep';
+
 export default function App() {
   // Theme state
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
@@ -78,9 +81,15 @@ export default function App() {
         const parsed = JSON.parse(saved);
         const normalized = normalizeAppData(parsed);
         if (normalized.fuels && normalized.fuels.length > 0) {
+          const alreadySynced = localStorage.getItem(BACKUP_SYNC_FLAG) === '1';
+          if (!alreadySynced) {
+            localStorage.setItem(BACKUP_SYNC_FLAG, '1');
+            return mergeAppData(normalized, INITIAL_DATA);
+          }
           return normalized;
         }
       }
+      localStorage.setItem(BACKUP_SYNC_FLAG, '1');
     } catch (e) {
       console.error('Error al cargar datos locales', e);
     }
@@ -94,6 +103,7 @@ export default function App() {
   currentTabRef.current = currentTab;
 
   const mainRef = useRef<HTMLElement>(null);
+  const importFileInputRef = useRef<HTMLInputElement>(null);
   const dragX = useMotionValue(0);
   const suppressClickRef = useRef<boolean>(false);
 
@@ -593,50 +603,60 @@ export default function App() {
     addToast('success', `Odómetro fijado en ${newOdometer.toLocaleString('es-MX')} km`);
   };
 
-  const handleExportJSON = () => {
-    const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(appData, null, 2));
+  const triggerDownload = (blob: Blob, filename: string) => {
+    const url = URL.createObjectURL(blob);
     const dl = document.createElement('a');
-    dl.setAttribute('href', dataStr);
-    dl.setAttribute(
-      'download',
+    dl.href = url;
+    dl.download = filename;
+    document.body.appendChild(dl);
+    dl.click();
+    dl.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const handleExportJSON = () => {
+    const jsonBlob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json;charset=utf-8;' });
+    triggerDownload(
+      jsonBlob,
       `gasapp_respaldo_${appData.carName.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.json`
     );
-    dl.click();
     addToast('success', 'Archivo de respaldo JSON descargado', 'Descarga completada');
   };
 
   const handleExportCSV = () => {
     const csv = exportDataToCSV(appData.fuels, appData.carName);
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const dl = document.createElement('a');
-    dl.setAttribute('href', url);
-    dl.setAttribute('download', `gasapp_${new Date().toISOString().split('T')[0]}.csv`);
-    dl.click();
+    triggerDownload(blob, `gasapp_${new Date().toISOString().split('T')[0]}.csv`);
     addToast('success', 'Archivo CSV exportado exitosamente', 'Reporte Excel');
   };
 
   const handleImportJSON = () => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = '.json';
-    input.onchange = (e: any) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        try {
-          const parsed = JSON.parse(event.target?.result as string);
-          const normalized = normalizeAppData(parsed);
-          setAppData(normalized);
-          addToast('success', `¡Datos restaurados con éxito (${normalized.fuels.length} cargas, ${normalized.services.length} servicios)!`, 'Sincronizado');
-        } catch (err: any) {
-          addToast('danger', err.message || 'Error al leer el archivo JSON', 'Error de Archivo');
+    importFileInputRef.current?.click();
+  };
+
+  const handleImportJSONFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const rawText = String(event.target?.result || '').replace(/^\uFEFF/, '').trim();
+        if (!rawText) {
+          throw new Error('El archivo seleccionado está vacío.');
         }
-      };
-      reader.readAsText(file);
+        const parsed = JSON.parse(rawText);
+        const normalized = normalizeAppData(parsed);
+        setAppData(normalized);
+        addToast('success', `¡Datos restaurados con éxito (${normalized.fuels.length} cargas, ${normalized.services.length} servicios)!`, 'Sincronizado');
+      } catch (err: any) {
+        addToast('danger', err.message || 'Error al leer el archivo JSON', 'Error de Archivo');
+      }
     };
-    input.click();
+    reader.onerror = () => {
+      addToast('danger', 'No se pudo abrir el archivo seleccionado.', 'Error de Archivo');
+    };
+    reader.readAsText(file);
   };
 
   const getFontFamilyClass = () => {
@@ -836,7 +856,6 @@ export default function App() {
         appData={appData}
         onImportData={(imported) => {
           setAppData(imported);
-          addToast('success', 'Datos sincronizados exitosamente', '¡Completado!');
         }}
         onNotify={addToast}
       />
@@ -859,6 +878,15 @@ export default function App() {
         isDangerous={confirmDialog.isDangerous}
         onConfirm={confirmDialog.onConfirm}
         onCancel={() => setConfirmDialog((prev) => ({ ...prev, isOpen: false }))}
+      />
+
+      <input
+        ref={importFileInputRef}
+        type="file"
+        onChange={handleImportJSONFileChange}
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden="true"
       />
     </div>
   );
