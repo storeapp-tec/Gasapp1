@@ -287,7 +287,7 @@ export function normalizeAppData(parsed: any): AppData {
   const rawServices = Array.isArray(parsed) ? [] : parsed.services;
 
   if (!Array.isArray(rawFuels) && !Array.isArray(rawServices)) {
-    throw new Error('El archivo seleccionado no contiene registros válidos de GasApp.');
+    throw new Error('El archivo seleccionado no contiene registros válidos de MyFill.');
   }
 
   const carName = typeof parsed.carName === 'string' && parsed.carName.trim() ? parsed.carName : 'Nissan March';

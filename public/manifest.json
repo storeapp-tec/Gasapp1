@@ -1,6 +1,6 @@
 {
-  "name": "GasApp",
-  "short_name": "GasApp",
+  "name": "MyFill",
+  "short_name": "MyFill",
   "description": "Seguimiento de consumo de combustible y servicios",
   "start_url": "./",
   "scope": "./",

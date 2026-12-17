@@ -618,7 +618,7 @@ export default function App() {
     const jsonBlob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json;charset=utf-8;' });
     triggerDownload(
       jsonBlob,
-      `gasapp_respaldo_${appData.carName.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.json`
+      `myfill_respaldo_${appData.carName.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.json`
     );
     addToast('success', 'Archivo de respaldo JSON descargado', 'Descarga completada');
   };
@@ -626,7 +626,7 @@ export default function App() {
   const handleExportCSV = () => {
     const csv = exportDataToCSV(appData.fuels, appData.carName);
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    triggerDownload(blob, `gasapp_${new Date().toISOString().split('T')[0]}.csv`);
+    triggerDownload(blob, `myfill_${new Date().toISOString().split('T')[0]}.csv`);
     addToast('success', 'Archivo CSV exportado exitosamente', 'Reporte Excel');
   };
 

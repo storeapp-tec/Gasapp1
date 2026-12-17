@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gasapp-v7';
+const CACHE_NAME = 'myfill-v8';
 
 self.addEventListener('install', function() {
   self.skipWaiting();

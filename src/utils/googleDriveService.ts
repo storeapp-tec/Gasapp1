@@ -220,7 +220,7 @@ export class GoogleDriveService {
     const metadata = {
       name: BACKUP_FILE_NAME,
       mimeType: 'application/json',
-      description: `GasApp - Respaldo de ${appData.carName} (${appData.fuels.length} cargas, ${appData.services.length} servicios)`,
+      description: `MyFill - Respaldo de ${appData.carName} (${appData.fuels.length} cargas, ${appData.services.length} servicios)`,
     };
 
     if (existing) {
@@ -291,7 +291,7 @@ export class GoogleDriveService {
   public static async loadFromDrive(accessToken: string): Promise<{ data: AppData; modifiedTime?: string }> {
     const existing = await this.findBackupFile(accessToken);
     if (!existing) {
-      throw new Error('No se encontró ningún respaldo de GasApp en tu Google Drive');
+      throw new Error('No se encontró ningún respaldo de MyFill en tu Google Drive');
     }
 
     const res = await fetch(

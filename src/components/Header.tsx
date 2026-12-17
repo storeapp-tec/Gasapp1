@@ -46,7 +46,7 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="flex items-center gap-2">
           <span className="text-xl leading-none select-none shrink-0" aria-hidden="true">⛽</span>
           <div className="font-extrabold text-base tracking-tight leading-none flex items-center gap-1.5">
-            <span>GasApp</span>
+            <span>MyFill</span>
             <span className="text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded-full bg-slate-800 text-blue-300 border border-slate-700">
               PRO
             </span>

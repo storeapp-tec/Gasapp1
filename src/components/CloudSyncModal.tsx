@@ -74,13 +74,13 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
     const jsonBlob = new Blob([jsonString], { type: 'application/json;charset=utf-8;' });
     triggerDownload(
       jsonBlob,
-      `gasapp_respaldo_${appData.carName.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.json`
+      `myfill_respaldo_${appData.carName.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.json`
     );
 
     // 2. Download CSV
     const csvContent = exportDataToCSV(appData.fuels, appData.carName);
     const csvBlob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    triggerDownload(csvBlob, `gasapp_registros_${new Date().toISOString().split('T')[0]}.csv`);
+    triggerDownload(csvBlob, `myfill_registros_${new Date().toISOString().split('T')[0]}.csv`);
 
     // 3. Save timestamp
     try {
@@ -94,7 +94,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
     const jsonBlob = new Blob([jsonString], { type: 'application/json;charset=utf-8;' });
     triggerDownload(
       jsonBlob,
-      `gasapp_respaldo_${appData.carName.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.json`
+      `myfill_respaldo_${appData.carName.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.json`
     );
     try {
       localStorage.setItem('gasapp_last_backup_date', new Date().toISOString());
@@ -105,7 +105,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
   const handleDownloadCSV = () => {
     const csvContent = exportDataToCSV(appData.fuels, appData.carName);
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    triggerDownload(blob, `gasapp_registros_${new Date().toISOString().split('T')[0]}.csv`);
+    triggerDownload(blob, `myfill_registros_${new Date().toISOString().split('T')[0]}.csv`);
     try {
       localStorage.setItem('gasapp_last_backup_date', new Date().toISOString());
     } catch {}
